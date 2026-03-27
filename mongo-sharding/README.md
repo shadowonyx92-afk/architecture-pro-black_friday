@@ -1,35 +1,99 @@
-# pymongo-api
+# mongo-sharding
 
-## Как запустить
+## Как запустить стенд
 
-Запускаем mongodb и приложение
+Если нужно начать с нуля, удалите старые контейнеры и тома:
 
-```shell
-docker compose up -d
+```bash
+docker compose down -v
 ```
 
-Заполняем mongodb данными
+Поднимите сервисы MongoDB:
 
-```shell
+```bash
+docker compose up -d configsvr shard1 shard2 mongos
+```
+
+Проверьте, что контейнеры запустились:
+
+```bash
+docker compose ps
+```
+
+## Инициализация шардирования
+
+Запустите скрипт инициализации:
+
+```bash
+./scripts/init-sharding.sh
+```
+
+Скрипт:
+
+- инициализирует `config_server`;
+- инициализирует `shard1` и `shard2`;
+- добавляет оба шарда в кластер;
+- включает sharding для базы `somedb`;
+- шардирует коллекцию `somedb.helloDoc` по полю `name` с `hashed`-ключом.
+
+## Заполнение тестовыми данными
+
+Загрузите тестовые данные:
+
+```bash
 ./scripts/mongo-init.sh
 ```
 
-## Как проверить
+Скрипт вставляет `1000` документов в коллекцию `somedb.helloDoc` через `mongos`.
 
-### Если вы запускаете проект на локальной машине
+## Проверка
 
-Откройте в браузере http://localhost:8080
+### Проверка статуса шардирования
 
-### Если вы запускаете проект на предоставленной виртуальной машине
-
-Узнать белый ip виртуальной машины
-
-```shell
-curl --silent http://ifconfig.me
+```bash
+docker compose exec -T mongos mongosh --port 27020 --quiet --eval 'sh.status()'
 ```
 
-Откройте в браузере http://<ip виртуальной машины>:8080
+### Проверка общего количества документов
 
-## Доступные эндпоинты
+```bash
+docker compose exec -T mongos mongosh --port 27020 --quiet --eval 'db.getSiblingDB("somedb").helloDoc.countDocuments({})'
+```
 
-Список доступных эндпоинтов, swagger http://<ip виртуальной машины>:8080/docs
+Ожидаемый результат:
+
+```text
+1000
+```
+
+### Проверка количества документов на первом шарде
+
+```bash
+docker compose exec -T shard1 mongosh --port 27018 --quiet --eval 'db.getSiblingDB("somedb").helloDoc.countDocuments({})'
+```
+
+Пример результата:
+
+```text
+492
+```
+
+### Проверка количества документов на втором шарде
+
+```bash
+docker compose exec -T shard2 mongosh --port 27019 --quiet --eval 'db.getSiblingDB("somedb").helloDoc.countDocuments({})'
+```
+
+Пример результата:
+
+```text
+508
+```
+
+### Проверка распределения данных по шардам
+
+```bash
+docker compose exec -T mongos mongosh --port 27020 --quiet --eval 'db.getSiblingDB("somedb").helloDoc.getShardDistribution()'
+```
+
+Ожидаемо документы распределяются между двумя шардами примерно равномерно.
