@@ -2,42 +2,73 @@ name: mongo-sharding
 
 services:
   configsvr:
-    image: dh-mirror.gitverse.ru/mongo:latest
+    image: mongo:latest
+    container_name: configsvr
+    restart: always
+    ports:
+      - "27017:27017"
     command:
       [
-        "mongod",
         "--configsvr",
         "--replSet",
-        "configReplSet",
-        "--port",
-        "27019",
+        "config_server",
         "--bind_ip_all",
+        "--port",
+        "27017",
       ]
     volumes:
       - configsvr_data:/data/db
 
   shard1:
-    image: dh-mirror.gitverse.ru/mongo:latest
-    command: ["mongod", "--shardsvr", "--port", "27018", "--bind_ip_all"]
+    image: mongo:latest
+    container_name: shard1
+    restart: always
+    ports:
+      - "27018:27018"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        "27018",
+      ]
     volumes:
       - shard1_data:/data/db
 
   shard2:
-    image: dh-mirror.gitverse.ru/mongo:latest
-    command: ["mongod", "--shardsvr", "--port", "27018", "--bind_ip_all"]
+    image: mongo:latest
+    container_name: shard2
+    restart: always
+    ports:
+      - "27019:27019"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        "27019",
+      ]
     volumes:
       - shard2_data:/data/db
 
   mongos:
-    image: dh-mirror.gitverse.ru/mongo:latest
+    image: mongo:latest
+    container_name: mongos
+    restart: always
+    ports:
+      - "27020:27020"
     command:
       [
         "mongos",
         "--configdb",
-        "configReplSet/configsvr:27019",
+        "config_server/configsvr:27017",
         "--bind_ip_all",
         "--port",
-        "27017",
+        "27020",
       ]
     depends_on:
       - configsvr
@@ -53,7 +84,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      MONGODB_URL: "mongodb://mongos:27017"
+      MONGODB_URL: "mongodb://mongos:27020"
       MONGODB_DATABASE_NAME: "somedb"
 
 volumes:
