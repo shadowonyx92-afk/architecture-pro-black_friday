@@ -1,4 +1,4 @@
-# mongo-sharding
+# mongo-sharding-repl
 
 ## Как запустить стенд
 
@@ -8,10 +8,10 @@
 docker compose down -v
 ```
 
-Поднимите сервисы MongoDB:
+Поднимите MongoDB-сервисы:
 
 ```bash
-docker compose up -d configsvr shard1 shard2 mongos
+docker compose up -d configsvr shard1_1 shard1_2 shard1_3 shard2_1 shard2_2 shard2_3 mongos
 ```
 
 Проверьте, что контейнеры запустились:
@@ -20,7 +20,7 @@ docker compose up -d configsvr shard1 shard2 mongos
 docker compose ps
 ```
 
-## Инициализация шардирования
+## Инициализация репликации и шардинга
 
 Запустите скрипт инициализации:
 
@@ -31,8 +31,15 @@ docker compose ps
 Скрипт:
 
 - инициализирует `config_server`;
-- инициализирует `shard1` и `shard2`;
-- добавляет оба шарда в кластер;
+- инициализирует replica set `shard1` из трёх узлов:
+  - `shard1_1:27018`
+  - `shard1_2:27028`
+  - `shard1_3:27038`
+- инициализирует replica set `shard2` из трёх узлов:
+  - `shard2_1:27019`
+  - `shard2_2:27029`
+  - `shard2_3:27039`
+- добавляет оба shard replica set в `mongos`;
 - включает sharding для базы `somedb`;
 - шардирует коллекцию `somedb.helloDoc` по полю `name` с `hashed`-ключом.
 
@@ -66,34 +73,53 @@ docker compose exec -T mongos mongosh --port 27020 --quiet --eval 'db.getSibling
 1000
 ```
 
-### Проверка количества документов на первом шарде
-
-```bash
-docker compose exec -T shard1 mongosh --port 27018 --quiet --eval 'db.getSiblingDB("somedb").helloDoc.countDocuments({})'
-```
-
-Пример результата:
-
-```text
-492
-```
-
-### Проверка количества документов на втором шарде
-
-```bash
-docker compose exec -T shard2 mongosh --port 27019 --quiet --eval 'db.getSiblingDB("somedb").helloDoc.countDocuments({})'
-```
-
-Пример результата:
-
-```text
-508
-```
-
 ### Проверка распределения данных по шардам
 
 ```bash
 docker compose exec -T mongos mongosh --port 27020 --quiet --eval 'db.getSiblingDB("somedb").helloDoc.getShardDistribution()'
 ```
 
-Ожидаемо документы распределяются между двумя шардами примерно равномерно.
+Пример результата:
+
+```text
+Shard shard1 ... docs: 492
+Shard shard2 ... docs: 508
+Totals ... docs: 1000
+```
+
+### Проверка replica set для первого шарда
+
+```bash
+docker compose exec -T shard1_1 mongosh --port 27018 --quiet --eval 'rs.status().members.map(m => ({name: m.name, stateStr: m.stateStr}))'
+```
+
+Ожидаемо:
+
+- `PRIMARY` может быть на любом из трёх узлов;
+- один узел в состоянии `PRIMARY`
+- два узла в состоянии `SECONDARY`
+
+### Проверка replica set для второго шарда
+
+```bash
+docker compose exec -T shard2_1 mongosh --port 27019 --quiet --eval 'rs.status().members.map(m => ({name: m.name, stateStr: m.stateStr}))'
+```
+
+Ожидаемо:
+
+- `PRIMARY` может быть на любом из трёх узлов;
+- один узел в состоянии `PRIMARY`
+- два узла в состоянии `SECONDARY`
+
+## Используемые внешние порты
+
+Проект использует отдельные внешние порты, чтобы его можно было запускать одновременно с `mongo-sharding`:
+
+- `configsvr`: `27117 -> 27017`
+- `shard1_1`: `27118 -> 27018`
+- `shard1_2`: `27128 -> 27028`
+- `shard1_3`: `27138 -> 27038`
+- `shard2_1`: `27119 -> 27019`
+- `shard2_2`: `27129 -> 27029`
+- `shard2_3`: `27139 -> 27039`
+- `mongos`: `27120 -> 27020`
