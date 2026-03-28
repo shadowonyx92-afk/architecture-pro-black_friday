@@ -1,0 +1,173 @@
+name: mongo-sharding-repl
+
+services:
+  configsvr:
+    image: mongo:latest
+    container_name: configsvr_repl
+    restart: always
+    ports:
+      - "27117:27017"
+    command:
+      [
+        "--configsvr",
+        "--replSet",
+        "config_server",
+        "--bind_ip_all",
+        "--port",
+        "27017",
+      ]
+    volumes:
+      - configsvr_data:/data/db
+
+  shard1_1:
+    image: mongo:latest
+    container_name: shard1_1_repl
+    restart: always
+    ports:
+      - "27118:27018"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        "27018",
+      ]
+    volumes:
+      - shard1_1_data:/data/db
+
+  shard1_2:
+    image: mongo:latest
+    container_name: shard1_2_repl
+    restart: always
+    ports:
+      - "27128:27028"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        "27028",
+      ]
+    volumes:
+      - shard1_2_data:/data/db
+
+  shard1_3:
+    image: mongo:latest
+    container_name: shard1_3_repl
+    restart: always
+    ports:
+      - "27138:27038"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        "27038",
+      ]
+    volumes:
+      - shard1_3_data:/data/db
+
+  shard2_1:
+    image: mongo:latest
+    container_name: shard2_1_repl
+    restart: always
+    ports:
+      - "27119:27019"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        "27019",
+      ]
+    volumes:
+      - shard2_1_data:/data/db
+
+  shard2_2:
+    image: mongo:latest
+    container_name: shard2_2_repl
+    restart: always
+    ports:
+      - "27129:27029"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        "27029",
+      ]
+    volumes:
+      - shard2_2_data:/data/db
+
+  shard2_3:
+    image: mongo:latest
+    container_name: shard2_3_repl
+    restart: always
+    ports:
+      - "27139:27039"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        "27039",
+      ]
+    volumes:
+      - shard2_3_data:/data/db
+
+  mongos:
+    image: mongo:latest
+    container_name: mongos_repl
+    restart: always
+    ports:
+      - "27120:27020"
+    command:
+      [
+        "mongos",
+        "--configdb",
+        "config_server/configsvr:27017",
+        "--bind_ip_all",
+        "--port",
+        "27020",
+      ]
+    depends_on:
+      - configsvr
+      - shard1_1
+      - shard1_2
+      - shard1_3
+      - shard2_1
+      - shard2_2
+      - shard2_3
+
+  pymongo_api:
+    build:
+      context: api_app
+      dockerfile: Dockerfile
+    depends_on:
+      - mongos
+    ports:
+      - "8080:8080"
+    environment:
+      MONGODB_URL: "mongodb://mongos:27020"
+      MONGODB_DATABASE_NAME: "somedb"
+
+volumes:
+  configsvr_data:
+  shard1_1_data:
+  shard1_2_data:
+  shard1_3_data:
+  shard2_1_data:
+  shard2_2_data:
+  shard2_3_data:
