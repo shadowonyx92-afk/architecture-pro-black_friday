@@ -1,4 +1,4 @@
-name: mongo-sharding
+name: mongo-sharding-repl
 
 services:
   configsvr:
@@ -19,9 +19,9 @@ services:
     volumes:
       - configsvr_data:/data/db
 
-  shard1:
+  shard1_1:
     image: mongo:latest
-    container_name: shard1
+    container_name: shard1_1
     restart: always
     ports:
       - "27018:27018"
@@ -35,11 +35,47 @@ services:
         "27018",
       ]
     volumes:
-      - shard1_data:/data/db
+      - shard1_1_data:/data/db
 
-  shard2:
+  shard1_2:
     image: mongo:latest
-    container_name: shard2
+    container_name: shard1_2
+    restart: always
+    ports:
+      - "27028:27028"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        "27028",
+      ]
+    volumes:
+      - shard1_2_data:/data/db
+
+  shard1_3:
+    image: mongo:latest
+    container_name: shard1_3
+    restart: always
+    ports:
+      - "27038:27038"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        "27038",
+      ]
+    volumes:
+      - shard1_3_data:/data/db
+
+  shard2_1:
+    image: mongo:latest
+    container_name: shard2_1
     restart: always
     ports:
       - "27019:27019"
@@ -53,7 +89,43 @@ services:
         "27019",
       ]
     volumes:
-      - shard2_data:/data/db
+      - shard2_1_data:/data/db
+
+  shard2_2:
+    image: mongo:latest
+    container_name: shard2_2
+    restart: always
+    ports:
+      - "27029:27029"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        "27029",
+      ]
+    volumes:
+      - shard2_2_data:/data/db
+
+  shard2_3:
+    image: mongo:latest
+    container_name: shard2_3
+    restart: always
+    ports:
+      - "27039:27039"
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        "27039",
+      ]
+    volumes:
+      - shard2_3_data:/data/db
 
   mongos:
     image: mongo:latest
@@ -72,8 +144,12 @@ services:
       ]
     depends_on:
       - configsvr
-      - shard1
-      - shard2
+      - shard1_1
+      - shard1_2
+      - shard1_3
+      - shard2_1
+      - shard2_2
+      - shard2_3
 
   pymongo_api:
     build:
@@ -89,5 +165,9 @@ services:
 
 volumes:
   configsvr_data:
-  shard1_data:
-  shard2_data:
+  shard1_1_data:
+  shard1_2_data:
+  shard1_3_data:
+  shard2_1_data:
+  shard2_2_data:
+  shard2_3_data:
