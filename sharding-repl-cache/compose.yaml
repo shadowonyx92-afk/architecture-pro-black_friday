@@ -1,12 +1,12 @@
-name: mongo-sharding-repl
+name: sharding-repl-cache
 
 services:
   configsvr:
     image: mongo:latest
-    container_name: configsvr_repl
+    container_name: configsvr_cache
     restart: always
     ports:
-      - "27117:27017"
+      - "27217:27017"
     command:
       [
         "--configsvr",
@@ -21,10 +21,10 @@ services:
 
   shard1_1:
     image: mongo:latest
-    container_name: shard1_1_repl
+    container_name: shard1_1_cache
     restart: always
     ports:
-      - "27118:27018"
+      - "27218:27018"
     command:
       [
         "--shardsvr",
@@ -39,10 +39,10 @@ services:
 
   shard1_2:
     image: mongo:latest
-    container_name: shard1_2_repl
+    container_name: shard1_2_cache
     restart: always
     ports:
-      - "27128:27028"
+      - "27228:27028"
     command:
       [
         "--shardsvr",
@@ -57,10 +57,10 @@ services:
 
   shard1_3:
     image: mongo:latest
-    container_name: shard1_3_repl
+    container_name: shard1_3_cache
     restart: always
     ports:
-      - "27138:27038"
+      - "27238:27038"
     command:
       [
         "--shardsvr",
@@ -75,10 +75,10 @@ services:
 
   shard2_1:
     image: mongo:latest
-    container_name: shard2_1_repl
+    container_name: shard2_1_cache
     restart: always
     ports:
-      - "27119:27019"
+      - "27219:27019"
     command:
       [
         "--shardsvr",
@@ -93,10 +93,10 @@ services:
 
   shard2_2:
     image: mongo:latest
-    container_name: shard2_2_repl
+    container_name: shard2_2_cache
     restart: always
     ports:
-      - "27129:27029"
+      - "27229:27029"
     command:
       [
         "--shardsvr",
@@ -111,10 +111,10 @@ services:
 
   shard2_3:
     image: mongo:latest
-    container_name: shard2_3_repl
+    container_name: shard2_3_cache
     restart: always
     ports:
-      - "27139:27039"
+      - "27239:27039"
     command:
       [
         "--shardsvr",
@@ -129,10 +129,10 @@ services:
 
   mongos:
     image: mongo:latest
-    container_name: mongos_repl
+    container_name: mongos_cache
     restart: always
     ports:
-      - "27120:27020"
+      - "27220:27020"
     command:
       [
         "mongos",
@@ -151,17 +151,27 @@ services:
       - shard2_2
       - shard2_3
 
+  redis:
+    image: redis:latest
+    container_name: redis_cache
+    restart: always
+    ports:
+      - "26379:6379"
+
   pymongo_api:
     build:
       context: api_app
       dockerfile: Dockerfile
+    container_name: pymongo_api_cache
     depends_on:
       - mongos
+      - redis
     ports:
-      - "8080:8080"
+      - "8082:8080"
     environment:
       MONGODB_URL: "mongodb://mongos:27020"
       MONGODB_DATABASE_NAME: "somedb"
+      REDIS_URL: "redis://redis:6379"
 
 volumes:
   configsvr_data:
