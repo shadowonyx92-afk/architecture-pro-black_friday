@@ -3,10 +3,10 @@ name: mongo-sharding-repl
 services:
   configsvr:
     image: mongo:latest
-    container_name: configsvr
+    container_name: configsvr_repl
     restart: always
     ports:
-      - "27017:27017"
+      - "27117:27017"
     command:
       [
         "--configsvr",
@@ -21,10 +21,10 @@ services:
 
   shard1_1:
     image: mongo:latest
-    container_name: shard1_1
+    container_name: shard1_1_repl
     restart: always
     ports:
-      - "27018:27018"
+      - "27118:27018"
     command:
       [
         "--shardsvr",
@@ -39,10 +39,10 @@ services:
 
   shard1_2:
     image: mongo:latest
-    container_name: shard1_2
+    container_name: shard1_2_repl
     restart: always
     ports:
-      - "27028:27028"
+      - "27128:27028"
     command:
       [
         "--shardsvr",
@@ -57,10 +57,10 @@ services:
 
   shard1_3:
     image: mongo:latest
-    container_name: shard1_3
+    container_name: shard1_3_repl
     restart: always
     ports:
-      - "27038:27038"
+      - "27138:27038"
     command:
       [
         "--shardsvr",
@@ -75,10 +75,10 @@ services:
 
   shard2_1:
     image: mongo:latest
-    container_name: shard2_1
+    container_name: shard2_1_repl
     restart: always
     ports:
-      - "27019:27019"
+      - "27119:27019"
     command:
       [
         "--shardsvr",
@@ -93,10 +93,10 @@ services:
 
   shard2_2:
     image: mongo:latest
-    container_name: shard2_2
+    container_name: shard2_2_repl
     restart: always
     ports:
-      - "27029:27029"
+      - "27129:27029"
     command:
       [
         "--shardsvr",
@@ -111,10 +111,10 @@ services:
 
   shard2_3:
     image: mongo:latest
-    container_name: shard2_3
+    container_name: shard2_3_repl
     restart: always
     ports:
-      - "27039:27039"
+      - "27139:27039"
     command:
       [
         "--shardsvr",
@@ -129,10 +129,10 @@ services:
 
   mongos:
     image: mongo:latest
-    container_name: mongos
+    container_name: mongos_repl
     restart: always
     ports:
-      - "27020:27020"
+      - "27120:27020"
     command:
       [
         "mongos",
